@@ -9,6 +9,8 @@ local ensure_installed = {
   "vim",
   "vimdoc",
   "c",
+  "cpp",
+  "java",
   "rust",
   "python",
   "kotlin",

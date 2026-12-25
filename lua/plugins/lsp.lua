@@ -78,6 +78,23 @@ return {
       },
     })
 
+    -- --query-driver deja que clangd lea los includes de las toolchains de
+    -- ESP-IDF; las flags propias de GCC se quitan en ~/.config/clangd/config.yaml.
+    vim.lsp.config("clangd", {
+      cmd = {
+        "clangd",
+        "--background-index",
+        "--query-driver=**/.espressif/tools/**/bin/*-gcc,**/.espressif/tools/**/bin/*-g++",
+      },
+    })
+
+    -- jdtls necesita Java 25 aunque Flutter y Gradle sigan usando Java 17.
+    if vim.fn.isdirectory("/usr/lib/jvm/java-25-openjdk-amd64") == 1 then
+      vim.lsp.config("jdtls", {
+        cmd_env = { JAVA_HOME = "/usr/lib/jvm/java-25-openjdk-amd64" },
+      })
+    end
+
     vim.lsp.config("ccls", {
       init_options = {
         cache = { directory = ".ccls-cache" },
@@ -101,9 +118,17 @@ return {
     -- (y por tanto jdtls) se queda intacto.
     local function kotlin_jdk()
       for _, version in ipairs({ "21", "17" }) do
-        local home = vim.fn.system({ "/usr/libexec/java_home", "-v", version })
-        if vim.v.shell_error == 0 then
-          return vim.trim(home)
+        -- /usr/libexec/java_home solo existe en macOS.
+        if vim.fn.executable("/usr/libexec/java_home") == 1 then
+          local home = vim.fn.system({ "/usr/libexec/java_home", "-v", version })
+          if vim.v.shell_error == 0 then
+            return vim.trim(home)
+          end
+        else
+          local home = "/usr/lib/jvm/java-" .. version .. "-openjdk-amd64"
+          if vim.fn.isdirectory(home) == 1 then
+            return home
+          end
         end
       end
       return nil
@@ -181,10 +206,11 @@ return {
       "pylsp",
       "jdtls",
       "kotlin_language_server",
-      "dartls",
+      -- dartls lo gestiona flutter-tools.nvim en lua/plugins/flutter.lua
       "rust_analyzer",
       "texlab",
       "tailwindcss",
+      "prolog_ls",
     }
 
     local missing = {}
